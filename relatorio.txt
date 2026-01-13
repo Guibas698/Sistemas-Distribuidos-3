@@ -1,0 +1,47 @@
+UNIVERSIDADE [NOME DA SUA UNIVERSIDADE] CURSO DE CIÊNCIA DA COMPUTAÇÃO / SISTEMAS DE INFORMAÇÃO DISCIPLINA: SISTEMAS DISTRIBUÍDOS
+
+RELATÓRIO DO TRABALHO 3: IMPLEMENTAÇÃO DE ARQUITETURA CLIENTE-SERVIDOR RESTFUL
+
+Aluno: [Seu Nome Aqui] Data: [Data de Hoje]
+
+1. INTRODUÇÃO O objetivo deste trabalho prático foi desenvolver um sistema distribuído baseado na arquitetura Cliente-Servidor, utilizando comunicação via protocolo HTTP e troca de mensagens em formato JSON. O sistema simula um e-commerce de suplementos ("Iron Pump"), composto por um servidor centralizado e dois clientes distintos (Desktop e Web) operando simultaneamente.
+
+2. ARQUITETURA DO SISTEMA O sistema foi projetado seguindo o modelo REST (Representational State Transfer). A arquitetura foi dividida em três componentes principais:
+
+Servidor (Backend): Responsável por centralizar a lógica de negócios e o armazenamento dos dados (em memória).
+
+Cliente Desktop: Uma aplicação nativa para gerenciamento e compras.
+
+Cliente Web: Uma interface acessível via navegador para visualização e interação.
+
+3. TECNOLOGIAS UTILIZADAS
+
+Linguagem de Programação: Python 3.10+.
+
+Framework de Servidor: FastAPI (pela sua alta performance e validação de dados com Pydantic) rodando sobre o servidor ASGI Uvicorn.
+
+Cliente Desktop: Biblioteca tkinter para interface gráfica e requests para consumo da API.
+
+Cliente Web: HTML5, CSS3 e JavaScript (Fetch API).
+
+Protocolo de Comunicação: HTTP (Verbos GET, POST, PUT, DELETE).
+
+4. IMPLEMENTAÇÃO
+
+4.1. O Servidor (API) O servidor expõe rotas públicas para manipulação dos recursos "Produtos". Foi configurado o Middleware CORS (Cross-Origin Resource Sharing) para permitir que o cliente Web (navegador) realizasse requisições de uma origem diferente do servidor. As principais rotas implementadas foram:
+
+GET /products: Listagem de todos os itens disponíveis.
+
+POST /products: Cadastro de novos produtos no catálogo.
+
+PUT /products/{nome}: Atualização de dados de um produto existente.
+
+DELETE /products/{nome}: Remoção de um produto do catálogo.
+
+4.2. Cliente Desktop (Python/Tkinter) O cliente desktop foi desenvolvido com foco na usabilidade administrativa e de compra. Ele implementa uma classe LojaApp que mantém o estado da sessão local (carrinho de compras) e sincroniza o catálogo com o servidor através de polling (botão de atualização).
+
+4.3. Cliente Web (HTML/JS) O cliente Web demonstra a interoperabilidade do sistema. Utilizando JavaScript puro (Vanilla JS) e a Fetch API, ele consome os mesmos endpoints que o cliente Desktop, provando que o servidor é agnóstico à plataforma do cliente.
+
+5. DESAFIOS E SOLUÇÕES Um dos desafios encontrados foi a configuração do CORS. Inicialmente, o navegador bloqueava as requisições do Cliente Web por segurança. A solução foi configurar o CORSMiddleware no FastAPI para aceitar origens (allow_origins=["*"]), permitindo a comunicação fluida entre o front-end e o back-end. Outro ponto importante foi garantir que o servidor rodasse de forma assíncrona e contínua, utilizando o bloco if __name__ == "__main__": uvicorn.run(...) para execução direta.
+
+6. CONCLUSÃO O trabalho permitiu consolidar os conhecimentos sobre a camada de aplicação do modelo TCP/IP e o funcionamento de APIs RESTful. Foi possível observar na prática como diferentes clientes (Web e Desktop) podem consumir a mesma base de dados e lógica de negócios de forma transparente, característica fundamental de Sistemas Distribuídos modernos.
