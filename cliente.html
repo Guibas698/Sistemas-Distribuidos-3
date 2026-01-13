@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iron Pump - Suplementos (Web Client)</title>
+    <style>
+        /* --- Variáveis de Cores (Mesmas do Tkinter) --- */
+        :root {
+            --bg-color: #2c3e50;       /* Fundo Principal */
+            --sidebar-color: #34495e;  /* Fundo Lateral/Carrinho */
+            --accent-color: #e67e22;   /* Laranja Destaque */
+            --accent-hover: #d35400;
+            --text-color: #ecf0f1;
+            --card-color: #465c71;
+            --success-color: #27ae60;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            height: 100vh;
+            overflow: hidden; /* Evita scroll na página inteira, usamos scroll interno */
+        }
+
+        /* --- Layout: Esquerda (Loja) e Direita (Carrinho) --- */
+        .store-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto; /* Scroll apenas nos produtos */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cart-container {
+            width: 320px;
+            background-color: var(--sidebar-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -2px 0 5px rgba(0,0,0,0.2);
+        }
+
+        /* --- Cabeçalhos --- */
+        h1, h2 { margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+        h1 { color: var(--accent-color); font-size: 1.8rem; border-bottom: 2px solid var(--accent-color); padding-bottom: 10px; display: inline-block; }
+
+        /* --- Barra de Ações (Botões superiores) --- */
+        .actions-bar { margin-bottom: 20px; display: flex; gap: 10px; }
+        
+        button {
+            cursor: pointer;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            font-weight: bold;
+            color: white;
+            transition: 0.3s;
+        }
+
+        .btn-refresh { background-color: #7f8c8d; }
+        .btn-new { background-color: var(--success-color); }
+        .btn-add { background-color: var(--accent-color); width: 100%; margin-top: 10px; }
+        .btn-remove { background-color: #c0392b; width: 100%; margin-top: 10px; }
+        .btn-checkout { background-color: var(--accent-color); width: 100%; padding: 15px; font-size: 1.1rem; margin-top: auto; }
+
+        button:hover { filter: brightness(90%); transform: translateY(-1px); }
+
+        /* --- Grid de Produtos --- */
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .product-card {
+            background-color: var(--card-color);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .product-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .prod-name { font-weight: bold; font-size: 1.1rem; }
+        .prod-price { color: #2ecc71; font-weight: bold; font-size: 1.1rem; }
+        .prod-desc { font-size: 0.9rem; color: #bdc3c7; margin-bottom: 15px; line-height: 1.4; }
+
+        /* --- Lista do Carrinho --- */
+        .cart-list {
+            flex: 1;
+            overflow-y: auto;
+            background-color: rgba(0,0,0,0.1);
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        .cart-item {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        
+        .cart-item:hover { background-color: rgba(255,255,255,0.05); }
+        .cart-item.selected { background-color: var(--accent-color); color: white; }
+
+        .total-display { font-size: 1.5rem; font-weight: bold; color: var(--accent-color); text-align: right; margin-bottom: 15px; }
+
+        /* --- Modal (Novo Produto) --- */
+        .modal {
+            display: none; 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background-color: var(--bg-color);
+            padding: 30px;
+            border-radius: 8px;
+            width: 400px;
+            border: 1px solid var(--accent-color);
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; }
+        .form-group input { width: 100%; padding: 8px; border-radius: 4px; border: none; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="store-container">
+        <h1>Iron Pump - Catálogo</h1>
+        
+        <div class="actions-bar">
+            <button class="btn-refresh" onclick="fetchProducts()">↻ Atualizar Loja</button>
+            <button class="btn-new" onclick="openModal()">+ Novo Produto</button>
+        </div>
+
+        <div id="products-grid" class="products-grid">
+            <p style="color: #95a5a6;">Carregando produtos...</p>
+        </div>
+    </div>
+
+    <div class="cart-container">
+        <h2>Seu Carrinho</h2>
+        <div id="cart-list" class="cart-list">
+            </div>
+        
+        <button class="btn-remove" onclick="removeSelectedItem()">Remover Selecionado</button>
+        
+        <div style="margin-top: 20px;">
+            <div class="total-display" id="total-price">Total: R$ 0.00</div>
+            <button class="btn-checkout" onclick="checkout()">FINALIZAR COMPRA</button>
+        </div>
+    </div>
+
+    <div id="modal-new-product" class="modal">
+        <div class="modal-content">
+            <h2 style="color: var(--accent-color);">Novo Produto</h2>
+            <div class="form-group">
+                <label>Nome do Produto</label>
+                <input type="text" id="new-name" placeholder="Ex: Creatina">
+            </div>
+            <div class="form-group">
+                <label>Preço (R$)</label>
+                <input type="number" id="new-price" placeholder="Ex: 90.00">
+            </div>
+            <div class="form-group">
+                <label>Descrição</label>
+                <input type="text" id="new-desc" placeholder="Ex: Aumenta força...">
+            </div>
+            <div class="modal-actions">
+                <button onclick="closeModal()" style="background-color: #7f8c8d;">Cancelar</button>
+                <button onclick="saveNewProduct()" style="background-color: var(--success-color);">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SERVER_URL = "http://localhost:8000";
+        let cart = [];
+        let selectedCartIndex = -1;
+
+        // --- Funções de API ---
+        
+        async function fetchProducts() {
+            const grid = document.getElementById('products-grid');
+            grid.innerHTML = '<p style="color: #95a5a6;">Carregando...</p>';
+            
+            try {
+                const response = await fetch(`${SERVER_URL}/products`);
+                if (!response.ok) throw new Error("Erro na resposta");
+                
+                const products = await response.json();
+                renderProducts(products);
+            } catch (error) {
+                console.error(error);
+                grid.innerHTML = '<p style="color: #c0392b;">Erro ao conectar com o servidor. Verifique se ele está rodando.</p>';
+            }
+        }
+
+        async function saveNewProduct() {
+            const name = document.getElementById('new-name').value;
+            const price = parseFloat(document.getElementById('new-price').value);
+            const desc = document.getElementById('new-desc').value;
+
+            if (!name || isNaN(price) || !desc) {
+                alert("Preencha todos os campos corretamente!");
+                return;
+            }
+
+            const product = { name, price, description: desc };
+
+            try {
+                const response = await fetch(`${SERVER_URL}/products`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(product)
+                });
+
+                if (response.ok) {
+                    alert("Produto cadastrado com sucesso!");
+                    closeModal();
+                    fetchProducts(); // Recarrega a lista
+                    // Limpar inputs
+                    document.getElementById('new-name').value = '';
+                    document.getElementById('new-price').value = '';
+                    document.getElementById('new-desc').value = '';
+                } else {
+                    alert("Erro ao salvar produto.");
+                }
+            } catch (error) {
+                alert("Erro de conexão.");
+            }
+        }
+
+        // --- Funções de Interface (UI) ---
+
+        function renderProducts(products) {
+            const grid = document.getElementById('products-grid');
+            grid.innerHTML = ''; // Limpa
+
+            products.forEach(product => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <div>
+                        <div class="card-header">
+                            <span class="prod-name">${product.name}</span>
+                            <span class="prod-price">R$ ${product.price.toFixed(2)}</span>
+                        </div>
+                        <p class="prod-desc">${product.description}</p>
+                    </div>
+                    <button class="btn-add" onclick="addToCart('${product.name}', ${product.price})">
+                        Adicionar ao Carrinho
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function addToCart(name, price) {
+            cart.push({ name, price });
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const list = document.getElementById('cart-list');
+            list.innerHTML = '';
+            let total = 0;
+
+            cart.forEach((item, index) => {
+                total += item.price;
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `cart-item ${index === selectedCartIndex ? 'selected' : ''}`;
+                itemDiv.innerHTML = `<span>${item.name}</span> <span>R$ ${item.price.toFixed(2)}</span>`;
+                
+                // Evento para selecionar item (para remover depois)
+                itemDiv.onclick = () => {
+                    selectedCartIndex = index;
+                    updateCartUI(); // Re-renderiza para mostrar a seleção
+                };
+
+                list.appendChild(itemDiv);
+            });
+
+            document.getElementById('total-price').innerText = `Total: R$ ${total.toFixed(2)}`;
+        }
+
+        function removeSelectedItem() {
+            if (selectedCartIndex > -1 && selectedCartIndex < cart.length) {
+                cart.splice(selectedCartIndex, 1);
+                selectedCartIndex = -1; // Reset seleção
+                updateCartUI();
+            } else {
+                alert("Selecione um item da lista para remover.");
+            }
+        }
+
+        function checkout() {
+            if (cart.length === 0) {
+                alert("Seu carrinho está vazio!");
+                return;
+            }
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            alert(`Compra Finalizada!\n\nTotal pago: R$ ${total.toFixed(2)}\n\nObrigado por comprar na Iron Pump!`);
+            cart = [];
+            selectedCartIndex = -1;
+            updateCartUI();
+        }
+
+        // --- Controle do Modal ---
+        function openModal() {
+            document.getElementById('modal-new-product').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('modal-new-product').style.display = 'none';
+        }
+
+        // Inicializar
+        window.onload = fetchProducts;
+
+    </script>
+</body>
+</html>
